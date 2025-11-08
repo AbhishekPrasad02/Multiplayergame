@@ -261,7 +261,7 @@
     const PLAYER_SIZE = 30;
     
     function connect() {
-      ws = new WebSocket('ws://localhost:3000');
+     ws = new WebSocket('wss://multiplayergame-tx7w.onrender.com');
       
       ws.onopen = () => {
         console.log('Connected to server');
@@ -501,4 +501,5 @@
     connect();
   </script>
 </body>
+
 </html>
