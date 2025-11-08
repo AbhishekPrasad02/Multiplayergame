@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multiplayer 2D Game - Rooms</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #1a1a2e;
+      color: white;
+    }
+    
+    #lobbyScreen, #gameScreen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+    
+    #lobbyScreen.active, #gameScreen.active {
+      display: flex;
+    }
+    
+    .lobby-container {
+      background: #16213e;
+      padding: 40px;
+      border-radius: 10px;
+      box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+      min-width: 400px;
+    }
+    
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #4ecca3;
+    }
+    
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 30px;
+      font-size: 14px;
+    }
+    
+    .section {
+      margin-bottom: 30px;
+    }
+    
+    .section h2 {
+      font-size: 18px;
+      margin-bottom: 15px;
+      color: #4ecca3;
+    }
+    
+    input {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #0f3460;
+      border: 2px solid #16213e;
+      border-radius: 5px;
+      color: white;
+      font-size: 16px;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #4ecca3;
+    }
+    
+    button {
+      width: 100%;
+      padding: 12px;
+      background: #4ecca3;
+      border: none;
+      border-radius: 5px;
+      color: #1a1a2e;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    
+    button:hover {
+      background: #45b393;
+    }
+    
+    button:active {
+      transform: scale(0.98);
+    }
+    
+    .divider {
+      text-align: center;
+      margin: 20px 0;
+      color: #666;
+      position: relative;
+    }
+    
+    .divider::before,
+    .divider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 40%;
+      height: 1px;
+      background: #333;
+    }
+    
+    .divider::before {
+      left: 0;
+    }
+    
+    .divider::after {
+      right: 0;
+    }
+    
+    #error {
+      color: #ee6c4d;
+      text-align: center;
+      margin-top: 10px;
+      display: none;
+    }
+    
+    #error.show {
+      display: block;
+    }
+    
+    #canvas {
+      border: 3px solid #16213e;
+      background: #0f3460;
+      cursor: crosshair;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+    
+    #roomInfo {
+      background: #16213e;
+      padding: 15px 30px;
+      border-radius: 5px;
+      display: flex;
+      gap: 30px;
+      align-items: center;
+    }
+    
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    
+    .info-label {
+      font-size: 12px;
+      color: #aaa;
+    }
+    
+    .info-value {
+      font-size: 18px;
+      font-weight: bold;
+      color: #4ecca3;
+    }
+    
+    #leaveBtn {
+      padding: 8px 20px;
+      width: auto;
+      background: #ee6c4d;
+    }
+    
+    #leaveBtn:hover {
+      background: #d55b3e;
+    }
+    
+    .connected {
+      color: #4ecca3;
+    }
+    
+    .disconnected {
+      color: #ee6c4d;
+    }
+  </style>
+</head>
+<body>
+  <!-- Lobby Screen -->
+  <div id="lobbyScreen" class="active">
+    <div class="lobby-container">
+      <h1>🎮 Multiplayer 2D Game</h1>
+      <p class="subtitle">Create or join a room to start playing</p>
+      
+      <div class="section">
+        <h2>Create New Room</h2>
+        <input type="text" id="roomName" placeholder="Room name (optional)" maxlength="20">
+        <button id="createBtn">Create Room</button>
+      </div>
+      
+      <div class="divider">OR</div>
+      
+      <div class="section">
+        <h2>Join Existing Room</h2>
+        <input type="text" id="roomCode" placeholder="Enter 4-character room code" maxlength="4" style="text-transform: uppercase;">
+        <button id="joinBtn">Join Room</button>
+      </div>
+      
+      <div id="error"></div>
+    </div>
+  </div>
+  
+  <!-- Game Screen -->
+  <div id="gameScreen">
+    <div id="roomInfo">
+      <div class="info-item">
+        <span class="info-label">Room Code</span>
+        <span class="info-value" id="roomCode-display">----</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Room Name</span>
+        <span class="info-value" id="roomName-display">----</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">Players</span>
+        <span class="info-value" id="playerCount">0</span>
+      </div>
+      <button id="leaveBtn">Leave Room</button>
+    </div>
+    
+    <p style="color: #aaa; font-size: 14px;">Click anywhere to move your square</p>
+    
+    <canvas id="canvas" width="800" height="600"></canvas>
+  </div>
+
+  <script>
+    const lobbyScreen = document.getElementById('lobbyScreen');
+    const gameScreen = document.getElementById('gameScreen');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    
+    const createBtn = document.getElementById('createBtn');
+    const joinBtn = document.getElementById('joinBtn');
+    const leaveBtn = document.getElementById('leaveBtn');
+    const roomNameInput = document.getElementById('roomName');
+    const roomCodeInput = document.getElementById('roomCode');
+    const errorEl = document.getElementById('error');
+    
+    const roomCodeDisplay = document.getElementById('roomCode-display');
+    const roomNameDisplay = document.getElementById('roomName-display');
+    const playerCountEl = document.getElementById('playerCount');
+    
+    let ws;
+    let myPlayerId = null;
+    let currentRoom = null;
+    let players = new Map();
+    const PLAYER_SIZE = 30;
+    
+    function connect() {
+      ws = new WebSocket('ws://localhost:3000');
+      
+      ws.onopen = () => {
+        console.log('Connected to server');
+        hideError();
+      };
+      
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        
+        switch(data.type) {
+          case 'roomJoined':
+            myPlayerId = data.playerId;
+            currentRoom = data.roomId;
+            players.clear();
+            data.players.forEach(player => {
+              players.set(player.id, player);
+            });
+            
+            // Update UI
+            roomCodeDisplay.textContent = data.roomId;
+            roomNameDisplay.textContent = data.roomName;
+            updatePlayerCount();
+            
+            // Switch to game screen
+            lobbyScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            
+            draw();
+            break;
+            
+          case 'playerJoined':
+            if (data.player.id !== myPlayerId) {
+              players.set(data.player.id, data.player);
+              updatePlayerCount();
+              draw();
+            }
+            break;
+            
+          case 'playerMoved':
+            if (data.playerId !== myPlayerId) {
+              const player = players.get(data.playerId);
+              if (player) {
+                player.x = data.x;
+                player.y = data.y;
+                draw();
+              }
+            }
+            break;
+            
+          case 'playerLeft':
+            players.delete(data.playerId);
+            updatePlayerCount();
+            draw();
+            break;
+            
+          case 'error':
+            showError(data.message);
+            break;
+        }
+      };
+      
+      ws.onerror = (error) => {
+        console.error('WebSocket error:', error);
+        showError('Connection error. Please refresh the page.');
+      };
+      
+      ws.onclose = () => {
+        console.log('Disconnected from server');
+        showError('Disconnected. Reconnecting...');
+        setTimeout(connect, 2000);
+      };
+    }
+    
+    function updatePlayerCount() {
+      playerCountEl.textContent = players.size;
+    }
+    
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.classList.add('show');
+    }
+    
+    function hideError() {
+      errorEl.classList.remove('show');
+    }
+    
+    function draw() {
+      // Clear canvas
+      ctx.fillStyle = '#0f3460';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Draw grid
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < canvas.width; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i, canvas.height);
+        ctx.stroke();
+      }
+      for (let i = 0; i < canvas.height; i += 50) {
+        ctx.beginPath();
+        ctx.moveTo(0, i);
+        ctx.lineTo(canvas.width, i);
+        ctx.stroke();
+      }
+      
+      // Draw all players
+      players.forEach((player, id) => {
+        const isMe = id === myPlayerId;
+        
+        // Draw player square
+        ctx.fillStyle = player.color;
+        ctx.fillRect(
+          player.x - PLAYER_SIZE / 2,
+          player.y - PLAYER_SIZE / 2,
+          PLAYER_SIZE,
+          PLAYER_SIZE
+        );
+        
+        // Draw border for current player
+        if (isMe) {
+          ctx.strokeStyle = 'white';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(
+            player.x - PLAYER_SIZE / 2,
+            player.y - PLAYER_SIZE / 2,
+            PLAYER_SIZE,
+            PLAYER_SIZE
+          );
+        }
+        
+        // Draw player ID
+        ctx.fillStyle = 'white';
+        ctx.font = '12px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(
+          isMe ? 'You' : `P${id}`,
+          player.x,
+          player.y - PLAYER_SIZE / 2 - 5
+        );
+      });
+    }
+    
+    // Create room
+    createBtn.addEventListener('click', () => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        showError('Not connected to server');
+        return;
+      }
+      
+      const roomName = roomNameInput.value.trim() || 'My Room';
+      
+      ws.send(JSON.stringify({
+        type: 'createRoom',
+        roomName: roomName
+      }));
+      
+      hideError();
+    });
+    
+    // Join room
+    joinBtn.addEventListener('click', () => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        showError('Not connected to server');
+        return;
+      }
+      
+      const roomCode = roomCodeInput.value.trim().toUpperCase();
+      
+      if (roomCode.length !== 4) {
+        showError('Room code must be 4 characters');
+        return;
+      }
+      
+      ws.send(JSON.stringify({
+        type: 'joinRoom',
+        roomId: roomCode
+      }));
+      
+      hideError();
+    });
+    
+    // Leave room
+    leaveBtn.addEventListener('click', () => {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+          type: 'leaveRoom'
+        }));
+      }
+      
+      // Reset UI
+      players.clear();
+      myPlayerId = null;
+      currentRoom = null;
+      
+      gameScreen.classList.remove('active');
+      lobbyScreen.classList.add('active');
+      
+      roomNameInput.value = '';
+      roomCodeInput.value = '';
+    });
+    
+    // Handle canvas clicks
+    canvas.addEventListener('click', (e) => {
+      if (!ws || ws.readyState !== WebSocket.OPEN || !myPlayerId || !currentRoom) {
+        return;
+      }
+      
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      // Update local player position
+      const myPlayer = players.get(myPlayerId);
+      if (myPlayer) {
+        myPlayer.x = x;
+        myPlayer.y = y;
+        
+        // Send position to server
+        ws.send(JSON.stringify({
+          type: 'move',
+          x: x,
+          y: y
+        }));
+        
+        draw();
+      }
+    });
+    
+    // Auto-uppercase room code input
+    roomCodeInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.toUpperCase();
+    });
+    
+    // Start connection
+    connect();
+  </script>
+</body>
+</html>
